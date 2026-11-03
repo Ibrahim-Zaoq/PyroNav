@@ -8,7 +8,7 @@
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0A1628,50:0D2147,100:1A3A6B&height=220&section=header&text=PyroNav&fontSize=85&fontColor=F97316&fontAlignY=40&desc=Predictive%20Fire%20Safety%20%C2%B7%20Cyber-Defended%20Emergency%20Egress&descAlignY=62&descColor=7EB8D4&animation=fadeIn" alt="PyroNav Banner" width="100%"/>
 
 <!-- ── ANIMATED TYPEWRITER ───────────────────────────────────────────────────── -->
-<img src="https://readme-typing-svg.demolab.com?font=Orbitron&weight=700&size=20&duration=3000&pause=800&color=F97316&center=true&vCenter=true&multiline=false&width=750&height=50&lines=Detect+Risk.+Defend+Telemetry.+Guide+Evacuation.;Real-Time+IoT+Fire+Safety+Monitoring;Cyber-Aware+Intrusion+Detection+System;Dijkstra+%2B+A*+%2B+BFS+Hazard-Aware+Routing;Hospital+Digital+Twin+%2B+Live+Dashboard" alt="Typing SVG" />
+<img src="https://readme-typing-svg.demolab.com?font=Orbitron&weight=700&size=20&duration=3000&pause=800&color=F97316&center=true&vCenter=true&multiline=false&width=750&height=50&lines=Detect+Risk.+Defend+Telemetry.+Guide+Evacuation.;Real-Time+IoT+Fire+Safety+Monitoring;Cyber-Aware+Intrusion+Detection+System;Dijkstra+%2B+BFS+Hazard-Aware+Routing;Hospital+Digital+Twin+%2B+Live+Dashboard" alt="Typing SVG" />
 
 <!-- ── BADGE ROW ──────────────────────────────────────────────────────────────── -->
 <br/>
@@ -421,7 +421,7 @@ PyroNav/
 │   ├── events/                # In-memory pub/sub event bus & event contracts
 │   ├── monitoring/            # Health registry, logging, metrics
 │   ├── mqtt/                  # Mosquitto configs and test harnesses
-│   ├── pathfinding/           # Dijkstra, A*, BFS hazard-aware routing
+│   ├── pathfinding/           # Dijkstra, BFS hazard-aware routing
 │   ├── sensor_ingestion/      # MQTT subscriber and payload normalizer
 │   ├── websocket/             # /ws/v1/live hub, connection manager
 │   └── tests/                 # Unit, integration & Locust load tests
@@ -484,7 +484,7 @@ PyroNav/
 <tr>
 <td align="center">🔵 <b>Member 3</b></td>
 <td>Pathfinding &amp; Navigation</td>
-<td><code>BuildingMap2D</code> · Dijkstra / A* / BFS engines · Theme system</td>
+<td><code>BuildingMap2D</code> · Dijkstra / BFS engines · Theme system</td>
 </tr>
 <tr>
 <td align="center">🟣 <b>Member 4</b></td>
