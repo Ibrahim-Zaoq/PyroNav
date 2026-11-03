@@ -102,7 +102,7 @@ MQTT Broker
 ⚙️ Sensor Ingestion Service
 🧠 Event Bus + Hazard Engine
 🛡️ IoT Intrusion Detection
-🧭 Dijkstra · A\* · BFS
+🧭 Dijkstra · BFS
 🔌 REST API + Live WebSocket
 
 </td>
