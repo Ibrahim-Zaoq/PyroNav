@@ -7,17 +7,17 @@ import { wsEventBus } from '../hooks/useWebSocket'
 // Default OSHA / NFPA-aligned threshold values from backend/decision_engine/config/thresholds.json
 const DEFAULT_THRESHOLDS = {
   tempWarning: 45,
-  tempHighRisk: 57,
-  tempCritical: 60,
+  tempHighRisk: 60,
+  tempCritical: 75,
   smokeWarning: 50,
   smokeHighRisk: 80,
   smokeCritical: 100,
-  coWarning: 30,
-  coHighRisk: 40,
-  coCritical: 50,
-  currentWarning: 10,
-  currentHighRisk: 15,
-  currentCritical: 20,
+  coWarning: 35,
+  coHighRisk: 100,
+  coCritical: 200,
+  currentWarning: 15,
+  currentHighRisk: 25,
+  currentCritical: 25,
 }
 
 const DEFAULT_SETTINGS = {

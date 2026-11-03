@@ -184,6 +184,8 @@ CREATE INDEX idx_api_audit_timestamp    ON api_audit_log(timestamp DESC);
 -- VIEWS: common read patterns
 -- ============================================================================
 
+-- Note: This view is upgraded by migration 005 for better performance
+-- and to exclude invalid readings from decision engine processing
 CREATE VIEW latest_sensor_readings AS
 SELECT DISTINCT ON (sensor_id)
     sensor_id,
@@ -193,6 +195,7 @@ SELECT DISTINCT ON (sensor_id)
     units,
     validation_status
 FROM sensor_readings
+WHERE validation_status = 'valid'  -- Only include valid readings
 ORDER BY sensor_id, timestamp DESC;
 
 CREATE VIEW active_hazards_by_room AS

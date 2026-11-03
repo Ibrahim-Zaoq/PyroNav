@@ -143,6 +143,9 @@ class IngestionPipeline:
             self._count("unknown_sensor" if result.code == UNKNOWN_SENSOR else "rejected")
             self._warn((result.code, (result.reading or {}).get("sensor_id")),
                        "Rejected MQTT message on %s: %s", topic, "; ".join(result.errors))
+            # Store rejected message with security event
+            if result.reading:
+                self._store_with_security(result.reading, result.status, result.errors, result.code)
             return REJECTED
 
         reading = result.reading
@@ -151,10 +154,11 @@ class IngestionPipeline:
             self._warn((result.status, reading["sensor_id"]), "%s reading from %s: %s",
                        result.status.capitalize(), reading["sensor_id"], "; ".join(result.errors))
             if result.status == STALE or self.settings.ingestion_store_invalid:
-                self._store(reading, result.status)  # audit trail; never forwarded
+                # Store invalid/stale messages with security event for IDS
+                self._store_with_security(reading, result.status, result.errors, result.code)
             return result.status
 
-        stored = self._store(reading, VALID)
+        stored = self._store_with_security(reading, VALID, [], None)
         if stored is not None and stored.duplicate:
             self._count("duplicates")
             return "duplicate"
@@ -164,10 +168,10 @@ class IngestionPipeline:
         self._forward(reading, stored)
         return VALID
 
-    def _store(self, reading: dict, status: str) -> Optional[StoreResult]:
-        """None = PostgreSQL unreachable (the reading is still forwarded)."""
+    def _store_with_security(self, reading: dict, status: str, errors: list = None, code: str = None) -> Optional[StoreResult]:
+        """Store reading and log security event if needed. None = PostgreSQL unreachable."""
         try:
-            result = self.writer.store(reading, status)
+            result = self.writer.store(reading, status, errors, code)
             if result.stored:
                 self._count("stored")
             return result
@@ -181,6 +185,10 @@ class IngestionPipeline:
             self._warn(("integrity", reading["sensor_id"]), "Reading %s rejected by the database: %s",
                        reading["message_id"], exc)
             return StoreResult(stored=False)  # do not forward an unstorable reading
+
+    def _store(self, reading: dict, status: str) -> Optional[StoreResult]:
+        """DEPRECATED: Use _store_with_security instead. None = PostgreSQL unreachable (the reading is still forwarded)."""
+        return self._store_with_security(reading, status, [], None)
 
     def _forward(self, reading: dict, stored: Optional[StoreResult]) -> None:
         received_at = stored.received_at if stored and stored.received_at else self.clock()
