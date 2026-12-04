@@ -8,6 +8,12 @@
  *                    real devices, so the Decision Engine never sees stale data
  *   (re)connect    → one 'sync' report of every sensor
  *
+ * Several 3D tabs share one broker. Each tab follows the readings the others
+ * publish (same topics), so their sliders stay identical and the periodic
+ * re-sends never overwrite another tab's change with old values. A newly
+ * opened tab first loads the latest stored readings from the API, so it joins
+ * with the live values instead of resetting the building to baseline.
+ *
  * Every message carries sensor_id + room_id + sensor_type (see messageBuilder).
  */
 import { CONFIG } from '../config'
@@ -17,10 +23,22 @@ import { buildReading, topicFor } from './messageBuilder'
 import { MqttLink } from './mqttClient'
 
 const MY_IDS_LIMIT = 5000
+// Max age of a stored reading a new tab adopts (older ones: baseline stays)
+const HYDRATE_MAX_AGE_MS = 10 * 60 * 1000
+// Triggers that carry a new value; periodic / sync only repeat the current one
+const DELIBERATE = new Set(['slider', 'manual', 'reset'])
 
 class SensorPublisher {
   constructor() {
-    this.link = new MqttLink((status, error, clientId) => this._onStatus(status, error, clientId))
+    this.link = new MqttLink(
+      (status, error, clientId) => this._onStatus(status, error, clientId),
+      (topic, text) => this._onPeerMessage(topic, text),
+    )
+    // time of the newest deliberate change per sensor this tab's values reflect (ms)
+    this.valueAt = {}
+    // a slider being dragged here is never overwritten by another tab
+    this.localUntil = {}
+
     this.lastSentAt = {}
     this.lastPayload = {}
     this.trailing = {}
@@ -34,6 +52,7 @@ class SensorPublisher {
   start() {
     if (this.started) return
     this.started = true
+    this.link.subscribe(CONFIG.topicTemplate.replace('{room_id}', '+').replace('{sensor_id}', '+'))
     this.connect(getSim().mqttUrl)
     this.setPeriodic(getSim().periodicSeconds)
   }
@@ -64,6 +83,7 @@ class SensorPublisher {
 
   // ── Slider hooks ───────────────────────────────────────────────────────────
   onSliderChange(sensorId) {
+    this.localUntil[sensorId] = Date.now() + CONFIG.throttleMs * 4
     const wait = CONFIG.throttleMs - (Date.now() - (this.lastSentAt[sensorId] || 0))
     if (wait <= 0) {
       clearTimeout(this.trailing[sensorId])
@@ -91,6 +111,7 @@ class SensorPublisher {
     const topic = topicFor(sensor)
     const payload = JSON.stringify(message)
     this.lastSentAt[sensorId] = Date.now()
+    if (DELIBERATE.has(trigger)) this.valueAt[sensorId] = Date.parse(message.timestamp)
     this.lastPayload[sensorId] = JSON.stringify(message.values)
     this.myIds.add(message.message_id)
     if (this.myIds.size > MY_IDS_LIMIT) this.myIds.delete(this.myIds.values().next().value)
@@ -137,8 +158,12 @@ class SensorPublisher {
     if (clientId) sim.setClientId(clientId)
     if (status === 'connected' && !wasConnected) {
       sim.addLog({ kind: 'info', text: `Connected to MQTT broker ${sim.mqttUrl} as ${clientId}` })
-      // Give the Decision Engine the full current picture right away
-      this.publishMany(SENSORS.map((s) => s.sensor_id), 'sync')
+      // Give the Decision Engine the full current picture right away — after
+      // picking up the live values (changes made in other tabs while this one
+      // was closed or offline), so a joining tab never resets the building
+      this._hydrate().finally(() => {
+        if (this.link.connected) this.publishMany(SENSORS.map((s) => s.sensor_id), 'sync')
+      })
     } else if (status === 'error' && error) {
       // the client retries every 2 s — log a repeated error at most once a minute
       const now = Date.now()
@@ -148,6 +173,55 @@ class SensorPublisher {
         this.lastErrorAt = now
       }
     }
+  }
+}
+
+SensorPublisher.prototype._hydrate = async function hydrate() {
+  try {
+    const res = await fetch(`${CONFIG.api.base}/sensors?limit=500`)
+    if (!res.ok) return
+    const body = await res.json()
+    const now = Date.now()
+    let adopted = 0
+    for (const s of body.sensors || []) {
+      const r = s.latest_reading
+      if (!SENSOR_BY_ID[s.sensor_id] || !r?.values || r.validation_status !== 'valid' || body.demo_data) continue
+      const at = Date.parse(r.timestamp)
+      if (!(now - at < HYDRATE_MAX_AGE_MS) || at <= (this.valueAt[s.sensor_id] || 0)) continue
+      this._adopt(s.sensor_id, r.values, at)
+      adopted++
+    }
+    if (adopted) getSim().addLog({ kind: 'info', text: `Loaded the live values of ${adopted} sensor(s) from PyroNav` })
+  } catch {
+    // API down: start from baseline, as before
+  }
+}
+
+SensorPublisher.prototype._adopt = function adopt(sensorId, values, at) {
+  const sensor = SENSOR_BY_ID[sensorId]
+  const clean = {}
+  for (const f of sensor.fields) if (typeof values[f] === 'number') clean[f] = values[f]
+  if (!Object.keys(clean).length) return false
+  this.valueAt[sensorId] = at
+  getSim().setSensorValues(sensorId, clean)
+  this.lastPayload[sensorId] = JSON.stringify(roundedValues(sensorId, getSim().values[sensorId]))
+  return true
+}
+
+/** A reading on the broker: follow it when another tab sent something newer. */
+SensorPublisher.prototype._onPeerMessage = function onPeerMessage(topic, text) {
+  let msg
+  try { msg = JSON.parse(text) } catch { return }
+  if (!msg || this.myIds.has(msg.message_id) || !SENSOR_BY_ID[msg.sensor_id] || !msg.values) return
+  if (msg.source !== CONFIG.source) return                 // only other 3D tabs, not test tools
+  if (!DELIBERATE.has(msg.trigger)) return                 // repeats can be stale; changes cannot
+  const at = Date.parse(msg.timestamp)
+  if (!Number.isFinite(at) || at <= (this.valueAt[msg.sensor_id] || 0)) return
+  if (Date.now() < (this.localUntil[msg.sensor_id] || 0)) return   // being dragged here
+  const before = this.lastPayload[msg.sensor_id]
+  if (this._adopt(msg.sensor_id, msg.values, at) && before !== this.lastPayload[msg.sensor_id]) {
+    getSim().addLog({ kind: 'info', sensorId: msg.sensor_id, roomId: msg.room_id,
+                      text: `${msg.sensor_id} changed in another 3D tab - slider updated` })
   }
 }
 

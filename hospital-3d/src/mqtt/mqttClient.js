@@ -6,15 +6,25 @@
  * A retained online/offline status (MQTT last will) is published on
  * pyronav/v1/clients/<client_id>/status for monitoring tools; the backend
  * ignores it.
+ *
+ * subscribe() topics are (re)subscribed on every connect and their messages go
+ * to onMessage(topic, text) — used to follow readings sent by other 3D tabs.
  */
 import mqtt from 'mqtt'
 import { CONFIG } from '../config'
 
 export class MqttLink {
-  constructor(onStatus) {
+  constructor(onStatus, onMessage = null) {
     this.onStatus = onStatus
+    this.onMessage = onMessage
     this.client = null
     this.clientId = null
+    this.topics = []
+  }
+
+  subscribe(topic) {
+    if (!this.topics.includes(topic)) this.topics.push(topic)
+    if (this.client?.connected) this.client.subscribe(topic, { qos: 0 })
   }
 
   connect(url, { username, password } = {}) {
@@ -49,9 +59,13 @@ export class MqttLink {
     this.client = client
 
     client.on('connect', () => {
+      if (this.topics.length) client.subscribe(this.topics, { qos: 0 })
       this.onStatus('connected', null, clientId)
       client.publish(statusTopic, JSON.stringify({ status: 'online', client_id: clientId, at: new Date().toISOString() }),
         { qos: 1, retain: true })
+    })
+    client.on('message', (topic, payload) => {
+      if (this.client === client && this.onMessage) this.onMessage(topic, payload.toString())
     })
     client.on('reconnect', () => this.onStatus('reconnecting', null, clientId))
     client.on('offline', () => this.onStatus('offline', null, clientId))

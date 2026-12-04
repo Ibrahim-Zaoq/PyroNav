@@ -179,7 +179,7 @@ Write-Host ""
 Set-Location $backendPath
 
 Write-Host "Running Decision Engine test suite..." -ForegroundColor Yellow
-python test_decision_engine.py
+python -m pytest tests\test_decision_engine.py -q
 
 if ($LASTEXITCODE -eq 0) {
     Write-Host "✓ All Decision Engine tests passed!" -ForegroundColor Green

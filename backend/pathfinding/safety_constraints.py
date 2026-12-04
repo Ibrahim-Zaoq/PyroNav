@@ -30,7 +30,10 @@ class SafetyConstraintApplier:
 
     def apply_safety_policy(self, graph: Dict, policy: str = "BLOCK_HIGH_AND_ABOVE") -> Set[str]:
         """
-        Mutates graph['nodes'] traversability based on hazard state.
+        Mutates graph traversability based on hazard state:
+        - a node whose room is hazardous is blocked;
+        - an edge that runs through a hazardous corridor / hall / stairwell
+          (edge['via_rooms']) is blocked.
         Returns the set of room_ids that were blocked.
         """
         blocked_levels = POLICY_THRESHOLDS.get(policy, set())
@@ -39,6 +42,11 @@ class SafetyConstraintApplier:
         for node_data in graph["nodes"].values():
             if node_data.get("room_id") in blocked_rooms:
                 node_data["traversable"] = False
+
+        for edge_list in graph["edges"].values():
+            for edge in edge_list:
+                if blocked_rooms.intersection(edge.get("via_rooms") or ()):
+                    edge["traversable"] = False
 
         return blocked_rooms
 

@@ -1,4 +1,4 @@
-import { Component, useEffect } from 'react'
+import { Component, Fragment, useEffect } from 'react'
 import { useDecisionFeed } from './hooks/useDecisionFeed'
 import { publisher } from './mqtt/publisher'
 import HospitalScene from './scene/HospitalScene'
@@ -8,23 +8,49 @@ import TopBar from './ui/TopBar'
 import ViewControls from './ui/ViewControls'
 
 /** Keeps the sensor panel usable even if the 3D view fails (e.g. WebGL disabled). */
+// A GPU reset while the scene starts up makes three.js throw (e.g. "reading
+// 'precision'"); the GPU is usually back a moment later, so the scene is
+// rebuilt automatically a few times before giving up.
+const SCENE_RETRIES = 3
+const SCENE_RETRY_MS = 2000
+
 class SceneBoundary extends Component {
   constructor(props) {
     super(props)
-    this.state = { error: null }
+    this.state = { error: null, attempt: 0 }
+    this.timer = null
   }
 
   static getDerivedStateFromError(error) {
     return { error }
   }
 
+  componentDidCatch() {
+    if (this.state.attempt < SCENE_RETRIES) {
+      clearTimeout(this.timer)
+      this.timer = setTimeout(
+        () => this.setState((s) => ({ error: null, attempt: s.attempt + 1 })),
+        SCENE_RETRY_MS,
+      )
+    }
+  }
+
+  componentWillUnmount() {
+    clearTimeout(this.timer)
+  }
+
   render() {
-    if (!this.state.error) return this.props.children
+    const { error, attempt } = this.state
+    if (!error) return <Fragment key={attempt}>{this.props.children}</Fragment>
+    const retrying = attempt < SCENE_RETRIES
     return (
-      <div className="empty" style={{ paddingTop: 140 }}>
-        <b>3D view unavailable</b>
-        <p style={{ marginTop: 6 }}>{this.state.error.message}</p>
-        <p style={{ marginTop: 6 }}>The sensor controls on the right still publish over MQTT.</p>
+      <div className="gpu-notice" role="alert">
+        <strong>{retrying ? 'Restarting the 3D view...' : '3D view unavailable'}</strong>
+        <p>{error.message}</p>
+        <p>The sensor controls on the right still publish over MQTT.</p>
+        {!retrying && (
+          <button type="button" onClick={() => window.location.reload()}>Reload 3D view</button>
+        )}
       </div>
     )
   }

@@ -155,14 +155,19 @@ def test_stale_or_future_timestamps(timestamp):
 class FakeWriter:
     def __init__(self, fail=False, previous_status="active"):
         self.rows, self.fail, self.previous_status = {}, fail, previous_status
+        self.security_events = []
 
-    def store(self, reading, status):
+    def store(self, reading, status, errors=None, code=None):
         if self.fail:
             raise DatabaseUnavailableError("down")
         if reading["message_id"] in self.rows:
             return StoreResult(stored=False, duplicate=True)
         self.rows[reading["message_id"]] = status
         return StoreResult(stored=True, received_at=NOW, previous_status=self.previous_status)
+
+    def log_security_event(self, reading, status, errors, code):
+        self.security_events.append((reading.get("sensor_id"), status, code))
+        return True
 
 
 class FakeDB:

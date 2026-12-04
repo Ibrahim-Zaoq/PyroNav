@@ -60,9 +60,9 @@ services:
       DEBUG: ${DEBUG:-true}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       RETENTION_DAYS: ${RETENTION_DAYS:-0}
-      # Member 1's MQTT ingestion runs inside the API, so readings reach the
+      # MQTT ingestion (Member 1) and the Decision Engine (Member 2) run inside the API, so readings reach the
       # decision engine and /ws/v1/live over the in-process event bus
-      BACKGROUND_SERVICES: ${BACKGROUND_SERVICES:-sensor_ingestion.service}
+      BACKGROUND_SERVICES: ${BACKGROUND_SERVICES:-sensor_ingestion.service,decision_engine.service}
       MQTT_BROKER: mosquitto
       MQTT_PORT: 1883
     ports:

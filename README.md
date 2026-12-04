@@ -255,7 +255,7 @@ Live Dashboard
 - **Demo Mode** — 16-room hospital simulation with realistic multi-sensor hazard scenarios
 
 ### 🧭 3. Evacuation & Pathfinding `/evacuation`
-- Multi-algorithm engine: **Dijkstra · A\* · BFS** side-by-side comparison
+- Multi-algorithm engine: **Dijkstra · BFS** side-by-side comparison
 - Hazard-aware dynamic rerouting with hysteresis buffers
 - Turn-by-turn waypoint guidance to the safest exit
 
@@ -304,75 +304,69 @@ Live Dashboard
 
 ### 🐳 Option A — Docker Compose *(Full Stack, One Command)*
 
+PostgreSQL, Mosquitto (MQTT 1883 + WebSockets 9001) and the API with the MQTT
+ingestion and the Decision Engine. Migrations and the demo hospital (26 rooms,
+57 sensors, evacuation graph) load automatically.
+
 ```bash
 docker compose up -d --build
 ```
 
+Then the two web apps (each in its own terminal):
+
+```bash
+cd frontend && npm install && npm run dev       # dashboard   → http://localhost:3000
+cd hospital-3d && npm install && npm run dev    # 3D hospital → http://localhost:5173
+```
+
 | Service | URL |
 |:---|:---|
+| 🖥️ Dashboard | http://localhost:3000 |
+| 🏥 3D hospital (sensor sliders) | http://localhost:5173 |
 | 🔌 API + Swagger UI | http://localhost:8000/docs |
 | ❤️ Health Check | http://localhost:8000/api/v1/health |
 
-Then start the frontend:
-
-```bash
-cd frontend
-npm install
-npm run dev
-# → http://localhost:3000
-```
-
 ---
 
-### 💻 Option B — Local Development (Windows PowerShell)
+### 💻 Option B — Without Docker (Windows PowerShell)
 
-**1. Database**
-```powershell
-docker compose up -d db
-# or: psql -U postgres -f backend\database\setup_database.sql
-```
+Needs PostgreSQL 13+ and [Mosquitto](https://mosquitto.org/download/) installed as Windows services.
+Mosquitto must also listen on WebSockets for the 3D app: use `backend\mqtt\mosquitto.windows.conf`
+(listeners 1883 and 9001).
 
-**2. Backend**
+**1. One-time setup**
 ```powershell
+# Database and user (pyronav_db / pyronav_user)
+psql -U postgres -f backend\database\setup_database.sql
+
+# Backend
 cd backend
-py -3.14 -m venv venv
+py -3 -m venv venv
 .\venv\Scripts\python.exe -m pip install -r requirements.txt
-copy .env.example .env
-.\venv\Scripts\python.exe -m database.migrations.migrate
-.\venv\Scripts\python.exe -m database.seed --replace
+copy .env.example .env      # set DB_PASSWORD if you chose another one
+cd ..
 ```
 
-**3. Frontend**
+**2. Start everything**
 ```powershell
-cd ..\frontend
-npm.cmd install
+powershell -ExecutionPolicy Bypass -File .\start-local.ps1
 ```
-
-**4. Run (two terminals)**
-
-```powershell
-# Terminal 1 — Backend
-cd backend
-.\venv\Scripts\python.exe -m uvicorn api.main:app --reload --port 8000
-
-# Terminal 2 — Frontend
-cd frontend
-npm.cmd run dev
-# → http://localhost:3000
-```
+It checks PostgreSQL and Mosquitto, applies migrations, loads the demo hospital,
+installs the npm packages on the first run and opens the API (:8000), the dashboard
+(:3000) and the 3D hospital (:5173) in their own windows.
 
 > **Standalone Mode:** Backend runs without a DB — falls back to `shared-contracts/mock-data` with `demo_data: true`, keeping UI development fully functional.
 
 ---
 
-### 🏥 Option C — 3D Digital Twin
+### 🏥 Try it
 
-```powershell
-cd hospital-3d
-npm.cmd install
-npm.cmd run dev
-# → http://localhost:5173
-```
+1. Open the 3D hospital, pick a room and drag a smoke or temperature slider into the red zone.
+2. The dashboard turns that room CRITICAL within a few seconds, raises an alert and
+   recalculates the evacuation route around it (corridors and stairwells included).
+3. Send an MQTT message from an unknown sensor and it appears on **IoT Security** as an IDS event.
+
+Several 3D tabs can be open at once: they follow each other's slider changes.
 
 ---
 

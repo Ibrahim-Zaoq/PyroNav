@@ -14,8 +14,10 @@ class GraphLoader:
         Returns:
         {
             'nodes': {node_id: {'node_type', 'room_id', 'position', 'traversable'}},
-            'edges': {from_node_id: [{'edge_id', 'to', 'cost', 'traversable'}]}
+            'edges': {from_node_id: [{'edge_id', 'to', 'cost', 'traversable', 'via_rooms'}]}
         }
+        via_rooms: corridors / halls / stairwells the edge runs through
+        (building_edges.metadata->'via_rooms'); a hazard there blocks the edge.
         """
         nodes = self._load_nodes()
         edges = self._load_edges()
@@ -37,19 +39,22 @@ class GraphLoader:
 
     def _load_edges(self) -> Dict:
         rows = self.db.execute_query(
-            "SELECT edge_id, from_node_id, to_node_id, cost, bidirectional, traversable "
+            "SELECT edge_id, from_node_id, to_node_id, cost, bidirectional, traversable, metadata "
             "FROM building_edges"
         )
         edges: Dict = {}
-        for edge_id, from_node, to_node, cost, bidirectional, traversable in rows:
+        for edge_id, from_node, to_node, cost, bidirectional, traversable, metadata in rows:
+            via = list((metadata or {}).get("via_rooms") or [])
             edges.setdefault(from_node, []).append(
-                {"edge_id": edge_id, "to": to_node, "cost": cost, "traversable": traversable}
+                {"edge_id": edge_id, "to": to_node, "cost": cost, "traversable": traversable,
+                 "via_rooms": via}
             )
             if bidirectional:
                 # Same edge_id in both directions: route edge_ids must match the ids
                 # in GET /building, which the 2D map uses to highlight the route.
                 edges.setdefault(to_node, []).append(
-                    {"edge_id": edge_id, "to": from_node, "cost": cost, "traversable": traversable}
+                    {"edge_id": edge_id, "to": from_node, "cost": cost, "traversable": traversable,
+                     "via_rooms": list(via)}
                 )
         return edges
 
@@ -84,12 +89,16 @@ class GraphLoader:
             traversable = e.get("traversable", True)
             bidirectional = e.get("bidirectional", True)
 
+            via = list(e.get("via_rooms") or [])
+
             edges.setdefault(from_node, []).append(
-                {"edge_id": e["edge_id"], "to": to_node, "cost": cost, "traversable": traversable}
+                {"edge_id": e["edge_id"], "to": to_node, "cost": cost, "traversable": traversable,
+                 "via_rooms": via}
             )
             if bidirectional:
                 edges.setdefault(to_node, []).append(
-                    {"edge_id": e["edge_id"], "to": from_node, "cost": cost, "traversable": traversable}
+                    {"edge_id": e["edge_id"], "to": from_node, "cost": cost, "traversable": traversable,
+                     "via_rooms": list(via)}
                 )
 
         return {"nodes": nodes, "edges": edges}

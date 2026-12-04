@@ -38,7 +38,7 @@ DEBUG=true
 # Modules that register in-process workers (MQTT ingestion, decision engine, ...)
 # so they share the API's event bus. See api/services.py. Example:
 # BACKGROUND_SERVICES=sensor_ingestion.service,decision_engine.service
-BACKGROUND_SERVICES=sensor_ingestion.service
+BACKGROUND_SERVICES=sensor_ingestion.service,decision_engine.service
 
 # ── Logging & auditing ─────────────────────────────────────
 LOG_LEVEL=INFO
@@ -57,7 +57,3 @@ WS_HEARTBEAT_SECONDS=30
 RETENTION_DAYS=0
 RETENTION_INTERVAL_HOURS=6
 
-# ── This machine only (backend/.env is git-ignored) ────────────
-# PostgreSQL 16 was installed natively on 2026-10-14. Superuser account
-# 'postgres' (admin tasks only - the API connects as DB_USER above):
-# POSTGRES_SUPERUSER_PASSWORD=MKTDRmfTCScUeRpSbp9duaWg

@@ -257,6 +257,19 @@ const ROOM_ENTRY_POINTS = {
   'J_TOP_RC':        { x: RC,  y: TC  },   // Top corridor meets right corridor
   'J_BOT_LC':        { x: LC,  y: BC  },   // Bottom corridor meets left corridor
   'J_BOT_RC':        { x: RC,  y: BC  },   // Bottom corridor meets right corridor
+
+  // Corridors / halls / stairwells — not graph nodes; a route that starts
+  // there (origin = the person's location) begins at these points
+  corridor_north:    { x: 365, y: TC  },
+  corridor_west:     { x: LC,  y: 330 },
+  corridor_east:     { x: RC,  y: 330 },
+  corridor_south:    { x: 365, y: BC  },
+  hall_southwest:    { x: 265, y: BC  },
+  hall_southeast:    { x: RC,  y: 490 },
+  stair_nw:          { x: 78,  y: TC  },
+  stair_ne:          { x: 740, y: TC  },
+  stair_sw:          { x: LC,  y: BX  },
+  stair_se:          { x: RC,  y: BX  },
 }
 
 // ── Edge waypoints ──────────────────────────────────────────────────────────

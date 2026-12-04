@@ -3,7 +3,7 @@
  */
 import { Environment, Lightformer, OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useRef } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { BUILDING_BOUNDS, ROOM_BY_ID } from '../data/hospitalLayout'
 import { SENSOR_BY_ID } from '../data/sensorRegistry'
@@ -111,7 +111,7 @@ function Lights() {
         intensity={2.4}
         color="#FFF6EA"
         castShadow
-        shadow-mapSize={[4096, 4096]}
+        shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.04}
         shadow-camera-left={-48}
@@ -126,14 +126,63 @@ function Lights() {
   )
 }
 
+function webglAvailable() {
+  try {
+    const c = document.createElement('canvas')
+    return !!(c.getContext('webgl2') || c.getContext('webgl'))
+  } catch {
+    return false
+  }
+}
+
+/** Shown over the viewport when the browser cannot draw the 3D scene. */
+function GpuNotice({ title, children }) {
+  return (
+    <div className="gpu-notice" role="alert">
+      <strong>{title}</strong>
+      <p>{children}</p>
+      <button type="button" onClick={() => window.location.reload()}>Reload 3D view</button>
+    </div>
+  )
+}
+
 export default function HospitalScene() {
   const clearSelection = useSimStore((s) => s.clearSelection)
+  const [supported] = useState(webglAvailable)
+  const [contextLost, setContextLost] = useState(false)
+
+  // The browser drops the WebGL context when the GPU is reset or overloaded:
+  // the canvas goes blank while the HTML labels stay. Three.js restores the
+  // context by itself when it can; until then (or if it never comes back) say so.
+  const onCreated = useCallback(({ gl }) => {
+    const canvas = gl.domElement
+    canvas.addEventListener('webglcontextlost', () => setContextLost(true))
+    canvas.addEventListener('webglcontextrestored', () => setContextLost(false))
+  }, [])
+
+  if (!supported) {
+    return (
+      <GpuNotice title="3D view unavailable">
+        This browser has WebGL turned off. Enable hardware acceleration in the browser
+        settings, then reload. Sensor sliders in the panel on the right still work.
+      </GpuNotice>
+    )
+  }
+
   return (
+    <>
+    {contextLost && (
+      <GpuNotice title="3D view paused - the graphics card was reset">
+        The browser lost its WebGL context. It usually recovers within a few seconds;
+        if not, reload. Sensor sliders in the panel on the right still work.
+      </GpuNotice>
+    )}
     <Canvas
       shadows
-      dpr={[1, 1.75]}
+      dpr={[1, 1.5]}
       camera={{ fov: 38, near: 0.5, far: 600, position: VIEWS.overview.position.toArray() }}
-      gl={{ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false }}
+      gl={{ antialias: true, powerPreference: 'default', preserveDrawingBuffer: false }}
+      onCreated={onCreated}
       onPointerMissed={(e) => { if (e.button === 0 && e.target?.tagName === 'CANVAS') clearSelection() }}
     >
       <color attach="background" args={['#DCE6F2']} />
@@ -164,5 +213,6 @@ export default function HospitalScene() {
       <CameraRig />
       <ShadowUpdater />
     </Canvas>
+    </>
   )
 }

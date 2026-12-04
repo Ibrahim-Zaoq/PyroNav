@@ -36,6 +36,9 @@ class RouteCalculator:
     ) -> Dict:
         # 1. Load graph (from cache or DB)
         graph = self._get_graph()
+        # A corridor / hall / stairwell is not a node: start from a temporary node
+        # joined to both ends of every edge that runs through it.
+        self._add_corridor_origin(origin_room_id, graph)
 
         # 2. Apply safety constraints (modifies traversability in place)
         blocked_rooms = self.safety_applier.apply_safety_policy(graph, self.safety_policy)
@@ -43,12 +46,12 @@ class RouteCalculator:
         # 3. Get available exits
         available_exits = self._get_available_exits()
         if not available_exits:
-            return self._make_result(origin_room_id, None, status="NO_AVAILABLE_EXIT")
+            return self._make_result(origin_room_id, None, status="NO_AVAILABLE_EXIT", algorithm=algorithm)
 
         # 4. Map room_id → node_id (they may differ)
         origin_node = self._room_to_node(origin_room_id, graph)
         if origin_node is None:
-            return self._make_result(origin_room_id, None, status="INVALID_ORIGIN")
+            return self._make_result(origin_room_id, None, status="INVALID_ORIGIN", algorithm=algorithm)
 
         # 5. Filter to target exit if specified
         exits_to_try = [target_exit_id] if target_exit_id else available_exits
@@ -69,7 +72,7 @@ class RouteCalculator:
         # 7. No route found
         if path is None:
             return self._make_result(origin_room_id, None, status="NO_VALID_ROUTE",
-                                     blocked_rooms=list(blocked_rooms))
+                                     algorithm=algorithm, blocked_rooms=list(blocked_rooms))
 
         # 8. Extract edge IDs
         edge_ids = self._path_to_edge_ids(path, graph)
@@ -116,14 +119,42 @@ class RouteCalculator:
                 return node_id
         return None
 
+    def _add_corridor_origin(self, room_id: str, graph: Dict) -> None:
+        if room_id in graph["nodes"] or any(
+            d.get("room_id") == room_id for d in graph["nodes"].values()
+        ):
+            return
+        links: Dict[str, Dict] = {}
+        for from_node, edge_list in graph["edges"].items():
+            for edge in edge_list:
+                via = edge.get("via_rooms") or []
+                if room_id not in via:
+                    continue
+                # Leaving the space you stand in is always allowed; the other
+                # spaces of that edge still count.
+                rest = [r for r in via if r != room_id]
+                for end in (from_node, edge["to"]):
+                    leg = {"edge_id": None, "to": end, "cost": edge["cost"] / 2,
+                           "traversable": True, "via_rooms": rest}
+                    best = links.get(end)
+                    if best is None or len(rest) < len(best["via_rooms"]) or (
+                            len(rest) == len(best["via_rooms"]) and leg["cost"] < best["cost"]):
+                        links[end] = leg
+        if not links:
+            return
+        graph["nodes"][room_id] = {"node_type": "origin", "room_id": room_id,
+                                   "position": None, "traversable": True}
+        graph["edges"][room_id] = list(links.values())
+
     def _path_to_edge_ids(self, path: List[str], graph: Dict) -> List[str]:
         edge_ids = []
         for i in range(len(path) - 1):
             from_node, to_node = path[i], path[i + 1]
-            for edge in graph["edges"].get(from_node, []):
-                if edge["to"] == to_node:
-                    edge_ids.append(edge["edge_id"])
-                    break
+            candidates = [e for e in graph["edges"].get(from_node, []) if e["to"] == to_node]
+            # prefer the edge the pathfinder could actually use (parallel edges)
+            candidates.sort(key=lambda e: (not e.get("traversable", True), e["cost"]))
+            if candidates and candidates[0]["edge_id"] is not None:
+                edge_ids.append(candidates[0]["edge_id"])
         return edge_ids
 
     def _make_result(

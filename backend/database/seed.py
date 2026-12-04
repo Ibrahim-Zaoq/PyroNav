@@ -84,17 +84,20 @@ def seed_building(building: Dict[str, List[dict]], db=db_manager, replace: bool 
             cur.executemany(
                 """
                 INSERT INTO building_edges
-                    (edge_id, from_node_id, to_node_id, cost, bidirectional, traversable)
+                    (edge_id, from_node_id, to_node_id, cost, bidirectional, traversable, metadata)
                 VALUES (%(edge_id)s, %(from_node)s, %(to_node)s, %(cost)s,
-                        %(bidirectional)s, %(traversable)s)
+                        %(bidirectional)s, %(traversable)s, %(metadata)s)
                 ON CONFLICT (edge_id) DO UPDATE SET
                     from_node_id  = EXCLUDED.from_node_id,
                     to_node_id    = EXCLUDED.to_node_id,
                     cost          = EXCLUDED.cost,
                     bidirectional = EXCLUDED.bidirectional,
-                    traversable   = EXCLUDED.traversable
+                    traversable   = EXCLUDED.traversable,
+                    metadata      = EXCLUDED.metadata
                 """,
-                [{"bidirectional": True, "traversable": True, **e} for e in edges],
+                [{"bidirectional": True, "traversable": True, **e,
+                  "metadata": {"via_rooms": list(e["via_rooms"])} if e.get("via_rooms") else None}
+                 for e in edges],
             )
             cur.executemany(
                 """

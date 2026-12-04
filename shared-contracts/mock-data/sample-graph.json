@@ -1,5 +1,5 @@
 {
-  "_note": "Graph for the PyroNav hospital ground floor — matches sample-building.json and the 2D floor plan.\n\nCorridor geometry (SVG coordinates):\n  TC = 217  : top horizontal corridor (between top-row rooms and middle section)\n  LC = 172  : left vertical corridor  (between left column and pharmacy)\n  RC = 578  : right vertical corridor (between admin/records and wards)\n  BC = 447  : bottom horizontal corridor (between centre section and bottom row)\n  BX = 570  : south wall baseline (connects SW / S / SE exits)\n\nJunction nodes (J_*) sit at corridor intersections and are NOT rooms.\nAll routes must pass through the corridor network — no edges cross room interiors.",
+  "_note": "Graph for the PyroNav hospital ground floor — matches sample-building.json and the 2D floor plan.\n\nCorridor geometry (SVG coordinates):\n  TC = 217  : top horizontal corridor (between top-row rooms and middle section)\n  LC = 172  : left vertical corridor  (between left column and pharmacy)\n  RC = 578  : right vertical corridor (between admin/records and wards)\n  BC = 447  : bottom horizontal corridor (between centre section and bottom row)\n  BX = 570  : south wall baseline (connects SW / S / SE exits)\n\nJunction nodes (J_*) sit at corridor intersections and are NOT rooms.\nAll routes must pass through the corridor network — no edges cross room interiors.\n\nvia_rooms: the corridors, halls and stairwells (rooms with sensors but no node) an edge runs through. A hazard in any of them blocks the edge exactly like a hazard in a node room.",
 
   "nodes": [
     { "node_id": "icu",               "node_type": "room",     "room_id": "icu",               "position": { "x": 157, "y": 217 }, "traversable": true },
@@ -33,38 +33,39 @@
 
   "edges": [
     { "_section": "Top horizontal corridor" },
-    { "edge_id": "EDGE-01", "from_node": "EXIT-NW",           "to_node": "icu",               "cost": 5.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-02", "from_node": "icu",               "to_node": "isolation_room",    "cost": 8.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-03", "from_node": "isolation_room",    "to_node": "patient_room",      "cost": 8.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-04", "from_node": "patient_room",      "to_node": "waiting_area",      "cost": 5.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-05", "from_node": "waiting_area",      "to_node": "J_TOP_RC",          "cost": 5.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-06", "from_node": "J_TOP_RC",          "to_node": "operation_theater", "cost": 4.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-07", "from_node": "operation_theater", "to_node": "EXIT-NE",           "cost": 5.0,  "bidirectional": true,  "traversable": true },
+    { "edge_id": "EDGE-01", "from_node": "EXIT-NW",           "to_node": "icu",               "cost": 5.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_north", "stair_nw"] },
+    { "edge_id": "EDGE-02", "from_node": "icu",               "to_node": "isolation_room",    "cost": 8.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_north"] },
+    { "edge_id": "EDGE-03", "from_node": "isolation_room",    "to_node": "patient_room",      "cost": 8.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_north"] },
+    { "edge_id": "EDGE-04", "from_node": "patient_room",      "to_node": "waiting_area",      "cost": 5.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_north"] },
+    { "edge_id": "EDGE-05", "from_node": "waiting_area",      "to_node": "J_TOP_RC",          "cost": 5.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_north"] },
+    { "edge_id": "EDGE-06", "from_node": "J_TOP_RC",          "to_node": "operation_theater", "cost": 4.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_north"] },
+    { "edge_id": "EDGE-07", "from_node": "operation_theater", "to_node": "EXIT-NE",           "cost": 5.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_north", "stair_ne"] },
 
     { "_section": "Left vertical corridor — LC=172" },
-    { "edge_id": "EDGE-08", "from_node": "pharmacy",          "to_node": "icu",               "cost": 5.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-09", "from_node": "pharmacy",          "to_node": "radiology",         "cost": 5.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-10", "from_node": "radiology",         "to_node": "lab",               "cost": 8.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-11", "from_node": "lab",               "to_node": "cafeteria",         "cost": 8.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-12", "from_node": "cafeteria",         "to_node": "J_BOT_LC",          "cost": 5.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-13", "from_node": "J_BOT_LC",          "to_node": "EXIT-SW",           "cost": 6.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-14", "from_node": "pharmacy",          "to_node": "waiting_area",      "cost": 8.0,  "bidirectional": true,  "traversable": true },
+    { "edge_id": "EDGE-08", "from_node": "pharmacy",          "to_node": "icu",               "cost": 5.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_north"] },
+    { "edge_id": "EDGE-09", "from_node": "pharmacy",          "to_node": "radiology",         "cost": 5.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_north", "corridor_west"] },
+    { "edge_id": "EDGE-10", "from_node": "radiology",         "to_node": "lab",               "cost": 8.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_west"] },
+    { "edge_id": "EDGE-11", "from_node": "lab",               "to_node": "cafeteria",         "cost": 8.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_west", "corridor_south"] },
+    { "edge_id": "EDGE-12", "from_node": "cafeteria",         "to_node": "J_BOT_LC",          "cost": 5.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_south"] },
+    { "edge_id": "EDGE-13", "from_node": "J_BOT_LC",          "to_node": "EXIT-SW",           "cost": 6.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_south", "cafeteria", "stair_sw"] },
+    { "edge_id": "EDGE-14", "from_node": "pharmacy",          "to_node": "waiting_area",      "cost": 8.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_north"] },
 
     { "_section": "Right vertical corridor — RC=578" },
-    { "edge_id": "EDGE-15", "from_node": "J_TOP_RC",          "to_node": "administration",    "cost": 4.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-16", "from_node": "administration",    "to_node": "general_ward",      "cost": 3.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-17", "from_node": "administration",    "to_node": "records",           "cost": 5.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-18", "from_node": "general_ward",      "to_node": "maternity_ward",    "cost": 8.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-19", "from_node": "records",           "to_node": "J_BOT_RC",          "cost": 4.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-20", "from_node": "maternity_ward",    "to_node": "J_BOT_RC",          "cost": 5.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-21", "from_node": "J_BOT_RC",          "to_node": "blood_bank",        "cost": 4.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-22", "from_node": "blood_bank",        "to_node": "EXIT-SE",           "cost": 6.0,  "bidirectional": true,  "traversable": true },
+    { "edge_id": "EDGE-15", "from_node": "J_TOP_RC",          "to_node": "administration",    "cost": 4.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_east"] },
+    { "edge_id": "EDGE-16", "from_node": "administration",    "to_node": "general_ward",      "cost": 3.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_east"] },
+    { "edge_id": "EDGE-17", "from_node": "administration",    "to_node": "records",           "cost": 5.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_east"] },
+    { "edge_id": "EDGE-18", "from_node": "general_ward",      "to_node": "maternity_ward",    "cost": 8.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_east"] },
+    { "edge_id": "EDGE-19", "from_node": "records",           "to_node": "J_BOT_RC",          "cost": 4.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_east"] },
+    { "edge_id": "EDGE-20", "from_node": "maternity_ward",    "to_node": "J_BOT_RC",          "cost": 5.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_east"] },
+    { "edge_id": "EDGE-21", "from_node": "J_BOT_RC",          "to_node": "blood_bank",        "cost": 4.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["hall_southeast"] },
+    { "edge_id": "EDGE-22", "from_node": "blood_bank",        "to_node": "EXIT-SE",           "cost": 6.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["stair_se"] },
 
     { "_section": "Bottom horizontal corridor — BC=447" },
-    { "edge_id": "EDGE-23", "from_node": "J_BOT_LC",          "to_node": "main_lobby",        "cost": 8.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-24", "from_node": "waiting_area",      "to_node": "main_lobby",        "cost": 10.0, "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-25", "from_node": "main_lobby",        "to_node": "emergency_dept",    "cost": 8.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-26", "from_node": "emergency_dept",    "to_node": "J_BOT_RC",          "cost": 4.0,  "bidirectional": true,  "traversable": true },
-    { "edge_id": "EDGE-27", "from_node": "main_lobby",        "to_node": "EXIT-S",            "cost": 6.0,  "bidirectional": true,  "traversable": true }
+    { "edge_id": "EDGE-23", "from_node": "J_BOT_LC",          "to_node": "main_lobby",        "cost": 8.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_south"] },
+    { "edge_id": "EDGE-24", "from_node": "waiting_area",      "to_node": "main_lobby",        "cost": 10.0, "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_south"] },
+    { "edge_id": "EDGE-25", "from_node": "main_lobby",        "to_node": "emergency_dept",    "cost": 8.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_south"] },
+    { "edge_id": "EDGE-26", "from_node": "emergency_dept",    "to_node": "J_BOT_RC",          "cost": 4.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_south"] },
+    { "edge_id": "EDGE-27", "from_node": "main_lobby",        "to_node": "EXIT-S",            "cost": 6.0,  "bidirectional": true,  "traversable": true, "via_rooms": [] },
+    { "edge_id": "EDGE-28", "from_node": "J_BOT_LC",          "to_node": "main_lobby",        "cost": 9.0,  "bidirectional": true,  "traversable": true, "via_rooms": ["corridor_south", "hall_southwest"] }
   ]
 }

@@ -19,6 +19,9 @@ export const useSimStore = create((set, get) => ({
   values: baselineValues(),
   setValue: (sensorId, field, value) =>
     set((s) => ({ values: { ...s.values, [sensorId]: { ...s.values[sensorId], [field]: value } } })),
+  /** Replace one sensor's values (readings adopted from another 3D tab or the API). */
+  setSensorValues: (sensorId, values) =>
+    set((s) => ({ values: { ...s.values, [sensorId]: { ...s.values[sensorId], ...values } } })),
   resetSensors: (sensorIds) =>
     set((s) => {
       const values = { ...s.values }
