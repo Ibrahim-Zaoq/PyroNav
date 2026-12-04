@@ -5,9 +5,6 @@
 # ── Member personal tracking files (not for team) ────────────
 .member-*-personal/
 
-# ── Documentation (not for main branch) ──────────────────────
-docs/
-
 # ── Python ───────────────────────────────────────────────────
 backend/venv/
 backend/__pycache__/
